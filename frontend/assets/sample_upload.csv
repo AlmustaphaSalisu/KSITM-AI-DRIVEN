@@ -1,0 +1,5 @@
+type,student_id,date,status,course,score,grade,fullname,matric_no,gender,program,department
+student,,,,,,,CSV Demo User,KSITM/2024/099,male,Computer Science,ICT
+attendance,1,2026-04-01,present,,,,,,,,
+ca,1,,,CSC400,55,,,,,,,
+exam,1,,,CSC400,60,B,,,,,,

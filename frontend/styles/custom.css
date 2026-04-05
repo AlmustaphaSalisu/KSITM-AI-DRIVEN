@@ -1,0 +1,223 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap");
+
+:root {
+  --ksitm-purple-deep: #3b0764;
+  --ksitm-purple-mid: #5b21b6;
+  --ksitm-purple-bright: #7c3aed;
+  --ksitm-purple-soft: #8b5cf6;
+  --ksitm-lavender: #ede9fe;
+  --ksitm-on-purple: #faf5ff;
+  --ksitm-on-purple-muted: #ddd6fe;
+  --ksitm-card-fg: #312e81;
+  --ksitm-card-muted: #64748b;
+  --ksitm-card-border: rgba(124, 58, 237, 0.15);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "DM Sans", system-ui, sans-serif;
+  color: var(--ksitm-on-purple);
+  min-height: 100vh;
+  background-color: var(--ksitm-purple-deep);
+  background-image:
+    radial-gradient(ellipse 100% 80% at 20% -10%, rgba(139, 92, 246, 0.35), transparent 50%),
+    radial-gradient(ellipse 80% 60% at 100% 20%, rgba(167, 139, 250, 0.22), transparent 45%),
+    radial-gradient(ellipse 60% 50% at 0% 80%, rgba(91, 33, 182, 0.4), transparent 50%),
+    linear-gradient(165deg, #2e1064 0%, #4c1d95 35%, #5b21b6 70%, #4c1d95 100%);
+}
+
+/* Muted text sitting directly on purple (not inside white cards) */
+main > header .text-slate-400,
+#features .text-slate-400,
+footer .text-slate-500 {
+  color: var(--ksitm-on-purple-muted) !important;
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+/* White / light cards — readable dark text */
+.glass {
+  background: #ffffff;
+  color: #334155;
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--ksitm-card-border);
+  box-shadow: 0 12px 40px rgba(76, 29, 149, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* Tailwind light text utilities inside white cards → dark readable */
+.glass .text-white,
+.glass h1.text-white,
+.glass h2.text-white,
+.glass h3.text-white {
+  color: var(--ksitm-card-fg) !important;
+}
+
+.glass .text-slate-200,
+.glass .text-slate-300 {
+  color: #475569 !important;
+}
+
+.glass .text-slate-400,
+.glass .text-slate-500 {
+  color: var(--ksitm-card-muted) !important;
+}
+
+.glass .border-white\/\[0\.08\] {
+  border-color: rgba(124, 58, 237, 0.12) !important;
+}
+
+/* Top nav bar on white */
+header.glass .text-white {
+  color: #4c1d95 !important;
+}
+
+header.glass .text-slate-400 {
+  color: #64748b !important;
+}
+
+header.glass .text-slate-200 {
+  color: #475569 !important;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  font-weight: 600;
+  color: #ffffff !important;
+  transition: filter 0.2s, transform 0.2s, box-shadow 0.2s;
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 18px rgba(124, 58, 237, 0.4);
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 28px rgba(124, 58, 237, 0.45);
+}
+
+.nav-link {
+  color: #5b21b6;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.nav-link:hover {
+  color: #7c3aed;
+}
+
+.nav-link.active {
+  color: #4c1d95;
+  font-weight: 700;
+}
+
+.ksitm-link {
+  color: #6d28d9;
+  font-weight: 500;
+  transition: color 0.15s;
+}
+
+.ksitm-link:hover {
+  color: #5b21b6;
+}
+
+.chart-wrap {
+  position: relative;
+  height: 280px;
+}
+
+.risk-pill {
+  display: inline-flex;
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid transparent;
+}
+
+.risk-safe {
+  background: rgba(34, 197, 94, 0.15);
+  color: #15803d;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.risk-at {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.risk-high {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* Forms: dark text on white/light inputs */
+input[type="email"],
+input[type="password"],
+input[type="text"],
+input[type="number"],
+select,
+textarea {
+  color: #1e293b !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+.ksitm-logo-badge {
+  background: linear-gradient(145deg, #7c3aed, #5b21b6);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
+}
+
+code.ksitm-code {
+  color: #5b21b6;
+  background: rgba(124, 58, 237, 0.08);
+  padding: 0.1em 0.35em;
+  border-radius: 0.35rem;
+  font-size: 0.9em;
+}
+
+body .text-rose-300,
+.glass .text-rose-300 {
+  color: #be123c !important;
+}
+
+/* Hero area: optional outline button on purple */
+.ksitm-btn-outline {
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ksitm-btn-outline:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Tables inside white panels */
+.glass table.text-slate-300,
+.glass tbody {
+  color: #334155;
+}
+
+.glass thead.text-slate-500,
+.glass thead th {
+  color: #64748b !important;
+}

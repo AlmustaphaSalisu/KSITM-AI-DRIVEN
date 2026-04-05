@@ -1,0 +1,13 @@
+{
+  "name": "ksitm",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Monorepo root — dependencies live in backend/. Render runs npm install here by default.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "postinstall": "npm install --prefix backend",
+    "start": "node backend/server.js"
+  }
+}

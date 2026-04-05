@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User management — KSITM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+    <link rel="stylesheet" href="../styles/custom.css" />
+  </head>
+  <body class="antialiased">
+    <div id="top-nav"></div>
+    <script src="../assets/js/api.js"></script>
+    <script>
+      const u = KSITM.guardPage(["system_admin"]);
+      if (u) KSITM.injectTopNav("Users", u.role);
+    </script>
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+      <header class="mb-8" data-aos="fade-up">
+        <h1 class="font-display text-3xl font-bold text-white">User management</h1>
+        <p class="text-slate-400 mt-2">Create institutional accounts with strict roles.</p>
+      </header>
+      <div class="grid lg:grid-cols-2 gap-8">
+        <form id="create" class="glass rounded-2xl p-6 space-y-4 h-fit" data-aos="fade-up">
+          <h2 class="text-sm font-semibold text-slate-300">New user</h2>
+          <input name="name" required placeholder="Full name" class="w-full rounded-xl bg-violet-50/90 border border-violet-200/80 px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-violet-400/50 outline-none" />
+          <input name="email" type="email" required placeholder="Email" class="w-full rounded-xl bg-violet-50/90 border border-violet-200/80 px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-violet-400/50 outline-none" />
+          <input name="password" type="password" required placeholder="Password (min 8)" class="w-full rounded-xl bg-violet-50/90 border border-violet-200/80 px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-violet-400/50 outline-none" />
+          <select name="role" class="w-full rounded-xl bg-violet-50/90 border border-violet-200/80 px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-violet-400/50 outline-none">
+            <option value="lecturer">Lecturer</option>
+            <option value="academic_admin">Academic admin</option>
+            <option value="system_admin">System admin</option>
+          </select>
+          <button type="submit" class="btn-primary w-full text-sm justify-center">Create user</button>
+          <p id="cmsg" class="text-xs text-slate-500"></p>
+        </form>
+        <div class="glass rounded-2xl p-6 overflow-x-auto" data-aos="fade-up" data-aos-delay="60">
+          <h2 class="text-sm font-semibold text-slate-300 mb-4">Directory</h2>
+          <table class="w-full text-sm text-slate-300">
+            <thead class="text-xs text-slate-500 uppercase">
+              <tr>
+                <th class="text-left py-2">Name</th>
+                <th class="text-left py-2">Email</th>
+                <th class="text-left py-2">Role</th>
+                <th class="text-left py-2">Password</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="glass rounded-2xl p-6 space-y-4 lg:col-span-2" data-aos="fade-up">
+          <h2 class="text-sm font-semibold text-slate-300">Reset a user&apos;s password</h2>
+          <p class="text-xs text-slate-500">Sets a new password for any account (e.g. demo lecturers after first login).</p>
+          <form id="reset-pw" class="flex flex-wrap gap-4 items-end">
+            <div class="min-w-[200px] flex-1">
+              <label class="text-xs text-slate-500">User</label>
+              <select
+                id="reset-user-id"
+                name="user_id"
+                required
+                class="mt-1 w-full rounded-xl bg-violet-50/90 border border-violet-200/80 px-4 py-2.5 text-slate-800"
+              ></select>
+            </div>
+            <div class="min-w-[200px] flex-1">
+              <label class="text-xs text-slate-500">New password (min 8)</label>
+              <input
+                type="password"
+                name="new_password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="mt-1 w-full rounded-xl bg-violet-50/90 border border-violet-200/80 px-4 py-2.5 text-slate-800"
+                placeholder="••••••••"
+              />
+            </div>
+            <button type="submit" class="btn-primary text-sm">Save password</button>
+          </form>
+          <p id="pw-msg" class="text-xs text-slate-500"></p>
+        </div>
+      </div>
+    </main>
+    <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script>
+      AOS.init({ duration: 700, once: true });
+      function fillUserSelects(users) {
+        const sel = document.getElementById("reset-user-id");
+        sel.innerHTML = users.map((x) => `<option value="${x.id}">${x.name} (${x.email})</option>`).join("");
+      }
+
+      async function load() {
+        const r = await KSITM.fetchJson("/users", { headers: KSITM.authHeaders() });
+        fillUserSelects(r.users);
+        document.getElementById("tbody").innerHTML = r.users
+          .map(
+            (x) => `<tr class="border-t border-slate-800/80">
+          <td class="py-3">${x.name}</td>
+          <td class="py-3">${x.email}</td>
+          <td class="py-3"><span class="risk-pill risk-safe">${x.role}</span></td>
+          <td class="py-3"><button type="button" class="text-xs ksitm-link reset-one" data-id="${x.id}" data-email="${x.email}">Set password…</button></td>
+        </tr>`
+          )
+          .join("");
+        document.querySelectorAll(".reset-one").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.getElementById("reset-user-id").value = btn.dataset.id;
+            document.querySelector('#reset-pw [name="new_password"]').focus();
+          });
+        });
+        gsap.from("#tbody tr", { opacity: 0, x: -6, stagger: 0.03, duration: 0.3 });
+      }
+      document.getElementById("reset-pw").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const id = fd.get("user_id");
+        const pw = fd.get("new_password");
+        const msg = document.getElementById("pw-msg");
+        msg.textContent = "";
+        try {
+          await KSITM.fetchJson("/users/" + id, {
+            method: "PATCH",
+            headers: KSITM.authHeaders(),
+            body: JSON.stringify({ password: pw }),
+          });
+          msg.textContent = "Password updated.";
+          e.target.reset();
+          fillUserSelects((await KSITM.fetchJson("/users", { headers: KSITM.authHeaders() })).users);
+        } catch (err) {
+          msg.textContent = err.message;
+        }
+      });
+
+      document.getElementById("create").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const msg = document.getElementById("cmsg");
+        msg.textContent = "";
+        try {
+          await KSITM.fetchJson("/users", {
+            method: "POST",
+            headers: KSITM.authHeaders(),
+            body: JSON.stringify({
+              name: fd.get("name"),
+              email: fd.get("email"),
+              password: fd.get("password"),
+              role: fd.get("role"),
+            }),
+          });
+          msg.textContent = "Created.";
+          e.target.reset();
+          load();
+        } catch (err) {
+          msg.textContent = err.message;
+        }
+      });
+      load().catch(console.error);
+    </script>
+  </body>
+</html>

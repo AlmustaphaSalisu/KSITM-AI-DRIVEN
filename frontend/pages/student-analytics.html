@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student analytics — KSITM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+    <link rel="stylesheet" href="../styles/custom.css" />
+  </head>
+  <body class="antialiased">
+    <div id="top-nav"></div>
+    <script src="../assets/js/api.js"></script>
+    <script>
+      const u = KSITM.guardPage(["lecturer", "academic_admin", "system_admin"]);
+      if (u) KSITM.injectTopNav("Student analytics", u.role);
+    </script>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <header class="mb-8" data-aos="fade-up">
+        <h1 class="font-display text-3xl font-bold text-white">Student analytics</h1>
+        <p class="text-slate-400 mt-2">Inspect per-student performance, features, and latest AI prediction.</p>
+      </header>
+      <div class="glass rounded-2xl p-4 sm:p-6 mb-8 flex flex-wrap gap-4 items-end" data-aos="fade-up">
+        <div class="flex-1 min-w-[200px]">
+          <label class="text-xs text-slate-500">Student</label>
+          <select id="student-select" class="mt-1 w-full rounded-xl bg-violet-50/90 border border-violet-200/80 px-4 py-2.5 text-slate-800 focus:ring-2 focus:ring-violet-400/50 outline-none"></select>
+        </div>
+        <button type="button" id="btn-predict" class="btn-primary text-sm">Run AI prediction</button>
+      </div>
+      <div id="detail" class="grid lg:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl p-6" data-aos="fade-up">
+          <h2 class="text-sm font-semibold text-slate-300 mb-4">CA vs Exam (per course)</h2>
+          <div class="chart-wrap h-[300px]">
+            <canvas id="chartCompare"></canvas>
+          </div>
+        </div>
+        <div class="glass rounded-2xl p-6 space-y-4" data-aos="fade-up" data-aos-delay="60">
+          <h2 class="text-sm font-semibold text-slate-300">Feature vector &amp; risk</h2>
+          <dl id="features" class="grid grid-cols-2 gap-3 text-sm text-slate-300"></dl>
+          <div id="pred-box" class="rounded-xl border border-slate-700/60 p-4 text-sm text-slate-300"></div>
+        </div>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script>
+      AOS.init({ duration: 700, once: true });
+      let chart;
+      async function loadStudents() {
+        const r = await KSITM.fetchJson("/students", { headers: KSITM.authHeaders() });
+        const sel = document.getElementById("student-select");
+        sel.innerHTML = r.students
+          .map((s) => `<option value="${s.id}">${s.fullname} (${s.matric_no})</option>`)
+          .join("");
+        if (!r.students.length) {
+          document.getElementById("detail").innerHTML =
+            '<p class="text-slate-500">No students in database yet.</p>';
+          return;
+        }
+        await loadOne(r.students[0].id);
+      }
+      function renderFeatures(f, pred) {
+        document.getElementById("features").innerHTML = `
+        <div><dt class="text-slate-500 text-xs">Attendance rate</dt><dd>${(f.attendance_rate * 100).toFixed(1)}%</dd></div>
+        <div><dt class="text-slate-500 text-xs">Avg CA</dt><dd>${f.avg_ca.toFixed(1)}</dd></div>
+        <div><dt class="text-slate-500 text-xs">Avg exam</dt><dd>${f.avg_exam.toFixed(1)}</dd></div>
+        <div><dt class="text-slate-500 text-xs">Absences (30d)</dt><dd>${f.absences_last_30d}</dd></div>`;
+        const pb = document.getElementById("pred-box");
+        if (pred) {
+          pb.innerHTML = `<p>Latest model output</p>
+          <p class="mt-2 text-lg font-display font-bold text-white">${pred.label}
+            <span class="text-sm font-sans font-normal text-slate-400">(${(parseFloat(pred.risk_score) * 100).toFixed(1)}% risk)</span>
+          </p>`;
+        } else pb.innerHTML = "<p class=\"text-slate-500\">No prediction stored yet. Run predict.</p>";
+      }
+      async function loadOne(id) {
+        const a = await KSITM.fetchJson("/students/" + id + "/analytics", { headers: KSITM.authHeaders() });
+        const courses = [...new Set([...a.ca_scores.map((c) => c.course), ...a.exam_results.map((e) => e.course)])];
+        const caMap = Object.fromEntries(a.ca_scores.map((c) => [c.course, c.score]));
+        const exMap = Object.fromEntries(a.exam_results.map((e) => [e.course, e.score]));
+        const ca = courses.map((c) => caMap[c] ?? null);
+        const ex = courses.map((c) => exMap[c] ?? null);
+        if (chart) chart.destroy();
+        chart = new Chart(document.getElementById("chartCompare"), {
+          type: "bar",
+          data: {
+            labels: courses,
+            datasets: [
+              { label: "CA", data: ca, backgroundColor: "rgba(125,165,178,0.55)" },
+              { label: "Exam", data: ex, backgroundColor: "rgba(150,155,195,0.5)" },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#c5d0dc" } } },
+            scales: {
+              x: { ticks: { color: "#aeb9c6" }, grid: { color: "rgba(255,255,255,0.06)" } },
+              y: { ticks: { color: "#aeb9c6" }, grid: { color: "rgba(255,255,255,0.06)" }, max: 100 },
+            },
+          },
+        });
+        renderFeatures(a.features, a.latest_prediction);
+      }
+      document.getElementById("student-select").addEventListener("change", (e) => loadOne(e.target.value));
+      document.getElementById("btn-predict").addEventListener("click", async () => {
+        const id = document.getElementById("student-select").value;
+        try {
+          const r = await KSITM.fetchJson("/ai/predict/" + id, {
+            method: "POST",
+            headers: KSITM.authHeaders(),
+            body: "{}",
+          });
+          renderFeatures(r.prediction.features, {
+            label: r.prediction.label,
+            risk_score: r.prediction.risk_score,
+          });
+        } catch (e) {
+          alert(e.message);
+        }
+      });
+      loadStudents().catch(console.error);
+      gsap.from("#detail .glass", { opacity: 0, y: 12, stagger: 0.1, duration: 0.5, ease: "power2.out", delay: 0.1 });
+    </script>
+  </body>
+</html>

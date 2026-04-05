@@ -1,0 +1,11 @@
+node_modules/
+backend/node_modules/
+backend/uploads/
+backend/.env
+ai_engine/__pycache__/
+ai_engine/**/__pycache__/
+ai_engine/.venv/
+ai_engine/model.pkl
+ai_engine/model_meta.json
+*.log
+.DS_Store

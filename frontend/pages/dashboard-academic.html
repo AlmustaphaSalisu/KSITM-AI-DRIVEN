@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Academic Admin — KSITM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+    <link rel="stylesheet" href="../styles/custom.css" />
+  </head>
+  <body class="antialiased">
+    <div id="top-nav"></div>
+    <script src="../assets/js/api.js"></script>
+    <script>
+      const u = KSITM.guardPage(["academic_admin"]);
+      if (u) KSITM.injectTopNav("Academic hub", u.role);
+    </script>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <header class="mb-10" data-aos="fade-up">
+        <h1 class="font-display text-3xl font-bold text-white">Academic administration</h1>
+        <p class="text-slate-400 mt-2">Department performance, institutional trends, and dropout intelligence.</p>
+      </header>
+      <div class="grid md:grid-cols-3 gap-6 mb-8">
+        <div class="glass rounded-2xl p-6" data-aos="fade-up">
+          <p class="text-xs uppercase tracking-wide text-slate-500">Students</p>
+          <p id="k-students" class="font-display text-3xl font-bold text-white mt-2">—</p>
+        </div>
+        <div class="glass rounded-2xl p-6" data-aos="fade-up" data-aos-delay="60">
+          <p class="text-xs uppercase tracking-wide text-slate-500">Staff accounts</p>
+          <p id="k-users" class="font-display text-3xl font-bold text-white mt-2">—</p>
+        </div>
+        <div class="glass rounded-2xl p-6" data-aos="fade-up" data-aos-delay="120">
+          <p class="text-xs uppercase tracking-wide text-slate-500">Risk threshold</p>
+          <p id="k-thresh" class="font-display text-3xl font-bold text-slate-100 mt-2">0.65</p>
+        </div>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-6 mb-8">
+        <div class="glass rounded-2xl p-6" data-aos="fade-up">
+          <h2 class="text-sm font-semibold text-slate-300 mb-4">Department performance (heatmap-style bars)</h2>
+          <div class="chart-wrap h-[320px]">
+            <canvas id="chartDept"></canvas>
+          </div>
+        </div>
+        <div class="glass rounded-2xl p-6" data-aos="fade-up" data-aos-delay="80">
+          <h2 class="text-sm font-semibold text-slate-300 mb-4">Dropout risk trend</h2>
+          <div class="chart-wrap h-[320px]">
+            <canvas id="chartTrend"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6" data-aos="fade-up">
+        <h2 class="text-sm font-semibold text-slate-300 mb-4">Risk distribution (30d)</h2>
+        <div class="chart-wrap">
+          <canvas id="chartRadar"></canvas>
+        </div>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script>
+      AOS.init({ duration: 700, once: true });
+      gsap.from(".glass", { opacity: 0, y: 14, stagger: 0.06, duration: 0.55, ease: "power2.out", delay: 0.05 });
+
+      async function load() {
+        const [ov, dept, trend] = await Promise.all([
+          KSITM.fetchJson("/reports/overview", { headers: KSITM.authHeaders() }),
+          KSITM.fetchJson("/reports/departments", { headers: KSITM.authHeaders() }),
+          KSITM.fetchJson("/reports/dropout-trend", { headers: KSITM.authHeaders() }),
+        ]);
+        document.getElementById("k-students").textContent = ov.totals.students;
+        document.getElementById("k-users").textContent = ov.totals.users;
+
+        const dLabels = dept.departments.map((d) => d.department);
+        const dStudents = dept.departments.map((d) => d.students);
+        const heat = dStudents.map((n) => {
+          const max = Math.max(...dStudents, 1);
+          return 40 + (n / max) * 60;
+        });
+        new Chart(document.getElementById("chartDept"), {
+          type: "bar",
+          data: {
+            labels: dLabels,
+            datasets: [
+              {
+                label: "Relative load",
+                data: heat,
+                backgroundColor: heat.map((v) => `rgba(95,125,140,${0.22 + v / 220})`),
+                borderColor: "rgba(150,180,195,0.75)",
+                borderWidth: 1,
+              },
+            ],
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#aeb9c6" }, grid: { color: "rgba(255,255,255,0.06)" } },
+              y: { ticks: { color: "#aeb9c6" }, grid: { color: "rgba(255,255,255,0.06)" } },
+            },
+          },
+        });
+
+        const tLabels = trend.trend.map((t) => (t.week ? String(t.week).slice(0, 10) : ""));
+        const tRisk = trend.trend.map((t) => parseFloat(t.avg_risk) * 100);
+        new Chart(document.getElementById("chartTrend"), {
+          type: "line",
+          data: {
+            labels: tLabels,
+            datasets: [
+              {
+                label: "Avg risk ×100",
+                data: tRisk,
+                borderColor: "rgba(190,170,130,0.9)",
+                backgroundColor: "rgba(190,170,130,0.1)",
+                fill: true,
+                tension: 0.35,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#c5d0dc" } } },
+            scales: {
+              x: { ticks: { color: "#aeb9c6" }, grid: { color: "rgba(255,255,255,0.06)" } },
+              y: { ticks: { color: "#aeb9c6" }, grid: { color: "rgba(255,255,255,0.06)" } },
+            },
+          },
+        });
+
+        const rb = ov.risk_breakdown || [];
+        new Chart(document.getElementById("chartRadar"), {
+          type: "radar",
+          data: {
+            labels: rb.map((r) => r.label),
+            datasets: [
+              {
+                label: "Count",
+                data: rb.map((r) => r.c),
+                borderColor: "rgba(145,155,195,0.88)",
+                backgroundColor: "rgba(145,155,195,0.18)",
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#c5d0dc" } } },
+            scales: {
+              r: {
+                angleLines: { color: "rgba(255,255,255,0.08)" },
+                grid: { color: "rgba(255,255,255,0.08)" },
+                pointLabels: { color: "#c5d0dc" },
+                suggestedMin: 0,
+              },
+            },
+          },
+        });
+      }
+      load().catch(console.error);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+# Render Blueprint — Web service + Postgres (create DB in Render dashboard and link it)
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: ksitm-web
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_SSL
+        value: "true"
+      # Set in dashboard: DATABASE_URL (from PostgreSQL resource), JWT_SECRET, AI_ENGINE_URL, etc.

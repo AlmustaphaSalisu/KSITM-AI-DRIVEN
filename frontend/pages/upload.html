@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data upload — KSITM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+    <link rel="stylesheet" href="../styles/custom.css" />
+  </head>
+  <body class="antialiased">
+    <div id="top-nav"></div>
+    <script src="../assets/js/api.js"></script>
+    <script>
+      const u = KSITM.guardPage(["academic_admin", "system_admin"]);
+      if (u) KSITM.injectTopNav("Data upload", u.role);
+    </script>
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+      <header class="mb-8" data-aos="fade-up">
+        <h1 class="font-display text-3xl font-bold text-white">CSV data upload</h1>
+        <p class="text-slate-400 mt-2">
+          Upload structured rows with a <code class="ksitm-code">type</code> column: <code class="ksitm-code">student</code>,
+          <code class="ksitm-code">attendance</code>, <code class="ksitm-code">ca</code>, or <code class="ksitm-code">exam</code>.
+        </p>
+      </header>
+      <div class="glass rounded-2xl p-8 space-y-6" data-aos="fade-up">
+        <form id="up" class="space-y-4">
+          <input type="file" name="file" accept=".csv" required class="block w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-600 file:text-slate-100" />
+          <button type="submit" class="btn-primary text-sm">Upload &amp; parse</button>
+        </form>
+        <pre id="out" class="text-xs text-slate-300 bg-slate-800/60 border border-white/[0.06] rounded-xl p-4 overflow-auto min-h-[80px]"></pre>
+        <a href="../assets/sample_upload.csv" class="text-sm ksitm-link hover:underline" download>Download sample CSV</a>
+      </div>
+    </main>
+    <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script>
+      AOS.init({ duration: 700, once: true });
+      gsap.from(".glass", { opacity: 0, y: 16, duration: 0.6, ease: "power2.out" });
+      document.getElementById("up").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const out = document.getElementById("out");
+        out.textContent = "Uploading…";
+        try {
+          const res = await fetch("/upload/csv", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + KSITM.getToken() },
+            body: fd,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || res.statusText);
+          out.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          out.textContent = err.message;
+        }
+      });
+    </script>
+  </body>
+</html>
